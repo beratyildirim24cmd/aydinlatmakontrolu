@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartLight - Direkt Kontrol</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Renk Paleti */
+            --bg-dark: #0F172A;
+            --bg-card: #1E293B;
+            --primary: #FFD166; /* Sıcak Sarı */
+            --secondary: #06D6A0; /* Turkuaz */
+            --text-main: #FFFFFF;
+            --text-muted: #94A3B8;
+            --danger: #EF476F;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text-main);
+        }
+
+        .mobile-frame {
+            width: 375px;
+            height: 812px;
+            background-color: var(--bg-dark);
+            border-radius: 40px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 0 50px rgba(255, 255, 255, 0.1);
+            border: 8px solid #333;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            padding: 24px;
+            overflow-y: auto;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .screen.active { display: flex; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+        h2 { font-size: 20px; font-weight: 500; margin-bottom: 16px; }
+        p { font-size: 14px; color: var(--text-muted); }
+
+        .btn {
+            background-color: var(--primary);
+            color: var(--bg-dark);
+            border: none;
+            padding: 16px;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.1s;
+        }
+        .btn:active { transform: scale(0.98); }
+        
+        .icon-btn {
+            background: none;
+            border: none;
+            color: var(--text-main);
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        /* Dashboard Stilleri */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .room-tabs {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            margin-bottom: 20px;
+        }
+        .room-tab {
+            background-color: var(--bg-card);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            white-space: nowrap;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        .room-tab.active {
+            background-color: rgba(255, 209, 102, 0.2);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .devices-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .device-card {
+            background-color: var(--bg-card);
+            border-radius: 20px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .device-card.on {
+            background-color: #FFD166;
+            color: var(--bg-dark);
+        }
+        .device-card.on p { color: #333; }
+        .device-icon {
+            font-size: 28px;
+            width: 40px;
+            height: 40px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .device-card.on .device-icon { background: rgba(0,0,0,0.1); }
+        .toggle-switch {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 36px;
+            height: 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            padding: 2px;
+            pointer-events: none;
+        }
+        .toggle-knob {
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.2s;
+        }
+        .device-card.on .toggle-knob { transform: translateX(16px); background: var(--bg-dark); }
+        .device-card.on .toggle-switch { background: rgba(0,0,0,0.2); }
+
+        /* Cihaz Detay Stilleri */
+        .detail-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 40px;
+        }
+        .power-btn-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 40px;
+        }
+        .power-btn-large {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background-color: var(--bg-card);
+            border: 4px solid #334155;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            color: var(--text-muted);
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: all 0.3s;
+        }
+        .power-btn-large.active {
+            background-color: var(--primary);
+            color: var(--bg-dark);
+            border-color: var(--primary);
+            box-shadow: 0 0 50px rgba(255, 209, 102, 0.4);
+        }
+
+        .controls-area {
+            background: var(--bg-card);
+            padding: 24px;
+            border-radius: 24px;
+        }
+        .slider-container { margin-bottom: 24px; }
+        .slider-label { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        
+        input[type=range] {
+            width: 100%;
+            height: 6px;
+            background: #334155;
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            background: var(--text-main);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        .color-palette {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 16px;
+        }
+        .color-dot {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        .color-dot.active { border-color: white; transform: scale(1.1); }
+
+        /* Enerji Grafikleri */
+        .chart-container {
+            height: 200px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            padding-top: 20px;
+            border-bottom: 1px solid #334155;
+        }
+        .bar {
+            width: 30px;
+            background-color: var(--secondary);
+            border-radius: 6px 6px 0 0;
+            opacity: 0.6;
+            transition: height 0.5s;
+            position: relative;
+        }
+        .bar:hover { opacity: 1; }
+        .bar.high { background-color: var(--danger); }
+        .bar span {
+            position: absolute;
+            top: -20px;
+            width: 100%;
+            text-align: center;
+            font-size: 10px;
+        }
+
+        /* Alt Navigasyon */
+        .bottom-nav {
+            height: 80px;
+            background-color: var(--bg-card);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid #334155;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .nav-item.active { color: var(--primary); }
+        .nav-icon { font-size: 24px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="mobile-frame">
+        
+        <div id="screen-dashboard" class="screen active">
+            <div class="header">
+                <div>
+                    <p>Hoş geldin,</p>
+                    <h2>Evim ▾</h2>
+                </div>
+                <button class="icon-btn">⚙️</button>
+            </div>
+
+            <div class="room-tabs">
+                <div class="room-tab active">Tümü</div>
+                <div class="room-tab">Salon</div>
+                <div class="room-tab">Mutfak</div>
+                <div class="room-tab">Yatak Odası</div>
+            </div>
+
+            <div style="background: rgba(255,255,255,0.05); padding: 12px; border-radius: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+                <span>Tüm Işıklar</span>
+                <button style="padding: 6px 12px; background: var(--bg-card); color: white; border:1px solid #444; border-radius: 8px; cursor: pointer;">Hepsini Kapat</button>
+            </div>
+
+            <div class="devices-grid">
+                <div class="device-card on" onclick="openDeviceDetail('Salon Tavan', true)">
+                    <div style="display:flex; justify-content:space-between;">
+                        <div class="device-icon">💡</div>
+                        <div class="toggle-switch"><div class="toggle-knob"></div></div>
+                    </div>
+                    <div>
+                        <h3>Salon Tavan</h3>
+                        <p>80% Parlaklık</p>
+                    </div>
+                </div>
+
+                <div class="device-card" onclick="openDeviceDetail('Lambader', false)">
+                    <div style="display:flex; justify-content:space-between;">
+                        <div class="device-icon">🛋️</div>
+                        <div class="toggle-switch"><div class="toggle-knob"></div></div>
+                    </div>
+                    <div>
+                        <h3>Lambader</h3>
+                        <p>Kapalı</p>
+                    </div>
+                </div>
+
+                <div class="device-card" onclick="openDeviceDetail('Mutfak LED', false)">
+                    <div style="display:flex; justify-content:space-between;">
+                        <div class="device-icon">🍽️</div>
+                        <div class="toggle-switch"><div class="toggle-knob"></div></div>
+                    </div>
+                    <div>
+                        <h3>Mutfak LED</h3>
+                        <p>Kapalı</p>
+                    </div>
+                </div>
+
+                <div class="device-card" style="justify-content: center; align-items: center; border: 2px dashed #334155; background: transparent;">
+                    <div style="font-size: 32px; color: var(--text-muted);">+</div>
+                    <p>Cihaz Ekle</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-detail" class="screen">
+            <div class="detail-header">
+                <button class="icon-btn" onclick="navigateTo('screen-dashboard')">←</button>
+                <h2 id="detail-title" style="margin:0;">Cihaz Adı</h2>
+            </div>
+
+            <div class="power-btn-container">
+                <button id="main-power-btn" class="power-btn-large active" onclick="togglePower()">
+                    ⏻
+                </button>
+            </div>
+
+            <div class="controls-area">
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>Parlaklık</span>
+                        <span id="brightness-val">80%</span>
+                    </div>
+                    <input type="range" min="0" max="100" value="80" oninput="updateBrightness(this.value)">
+                </div>
+
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>Renk Sıcaklığı / Rengi</span>
+                    </div>
+                    <div class="color-palette">
+                        <div class="color-dot active" style="background: #FFD166;"></div> <div class="color-dot" style="background: #FFFFFF;"></div> <div class="color-dot" style="background: #06D6A0;"></div> <div class="color-dot" style="background: #EF476F;"></div> <div class="color-dot" style="background: #118AB2;"></div> <div class="color-dot" style="background: linear-gradient(to right, red, orange, yellow, green, blue, purple);"></div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 12px; margin-top: 24px;">
+                    <button class="btn" style="background: var(--bg-dark); color: white; border: 1px solid #334155; font-size: 14px;">⏱ Zamanla</button>
+                    <button class="btn" style="background: var(--bg-dark); color: white; border: 1px solid #334155; font-size: 14px;">⚡ Otomasyon</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-energy" class="screen">
+            <h2>Enerji Tüketimi</h2>
+            <div style="background: var(--secondary); padding: 16px; border-radius: 16px; color: #004d40; margin-bottom: 24px;">
+                <p style="color: #004d40; font-weight: 500;">Bu Ay Tasarruf</p>
+                <h1 style="font-size: 36px;">₺42.50</h1>
+                <p style="color: #004d40;">Geçen aya göre %12 daha az.</p>
+            </div>
+
+            <h3>Haftalık Kullanım (kWh)</h3>
+            <div class="chart-container">
+                <div class="bar" style="height: 40%;"><span>Pzt</span></div>
+                <div class="bar" style="height: 60%;"><span>Sal</span></div>
+                <div class="bar" style="height: 35%;"><span>Çar</span></div>
+                <div class="bar high" style="height: 85%;"><span>Per</span></div>
+                <div class="bar high" style="height: 90%;"><span>Cum</span></div>
+                <div class="bar" style="height: 50%;"><span>Cmt</span></div>
+                <div class="bar" style="height: 70%;"><span>Paz</span></div>
+            </div>
+
+            <div style="margin-top: 24px;">
+                <h3>Öneriler</h3>
+                <div style="background: var(--bg-card); padding: 12px; border-radius: 12px; margin-top: 8px; display:flex; gap: 12px; align-items: center;">
+                    <div style="font-size: 24px;">💡</div>
+                    <p style="color: white; font-size: 13px;">Salon ışıklarını saat 01:00'den sonra %30 parlaklığa düşürmek %5 tasarruf sağlar.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-nav" id="bottom-nav">
+            <div class="nav-item active" onclick="navigateTo('screen-dashboard', this)">
+                <span class="nav-icon">🏠</span>
+                <span>Ev</span>
+            </div>
+            <div class="nav-item" onclick="alert('Demo: Sahne ekranı')">
+                <span class="nav-icon">🌙</span>
+                <span>Sahne</span>
+            </div>
+            <div class="nav-item" onclick="navigateTo('screen-energy', this)">
+                <span class="nav-icon">⚡</span>
+                <span>Enerji</span>
+            </div>
+            <div class="nav-item" onclick="alert('Demo: Ayarlar ekranı')">
+                <span class="nav-icon">👤</span>
+                <span>Profil</span>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Navigasyon Fonksiyonu
+        function navigateTo(screenId, navEl) {
+            // Tüm ekranları gizle
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            // Hedef ekranı göster
+            document.getElementById(screenId).classList.add('active');
+
+            // Nav item aktiflik durumu
+            if (navEl) {
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+                navEl.classList.add('active');
+            }
+        }
+
+        // Cihaz Detayını Açma
+        function openDeviceDetail(deviceName, isOn) {
+            document.getElementById('detail-title').innerText = deviceName;
+            const btn = document.getElementById('main-power-btn');
+            
+            // Buton durumunu ayarla
+            if (isOn) {
+                btn.classList.add('active');
+                btn.style.color = '#0F172A';
+            } else {
+                btn.classList.remove('active');
+                btn.style.color = '#94A3B8';
+            }
+            
+            navigateTo('screen-detail');
+        }
+
+        // Güç Butonu Toggle
+        function togglePower() {
+            const btn = document.getElementById('main-power-btn');
+            btn.classList.toggle('active');
+            
+            if(btn.classList.contains('active')) {
+                btn.style.color = '#0F172A';
+            } else {
+                btn.style.color = '#94A3B8';
+            }
+        }
+
+        // Parlaklık Güncelleme
+        function updateBrightness(val) {
+            document.getElementById('brightness-val').innerText = val + '%';
+        }
+
+        // Renk Seçimi
+        document.querySelectorAll('.color-dot').forEach(dot => {
+            dot.addEventListener('click', function() {
+                document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
